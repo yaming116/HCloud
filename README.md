@@ -164,4 +164,4 @@ Logo 的 Lucide 许可见 [第三方声明](THIRD_PARTY_NOTICES.md)。该声明�
 python3 scripts/verify-release.py
 ```
 
-推送 `v<版本>` 标签后，GitHub Actions 先校验 ZIP、摘要、文件清单及仓库内容，再将 ZIP 和 SHA-256 文件发布到 GitHub Releases；不会在公开仓库重新构建私有源码。
+推送 `v<版本>` 标签后，GitHub Actions 先校验 ZIP、摘要、文件清单及仓库内容，再将 ZIP 和 SHA-256 文件发布到 GitHub Releases。推送 `main` 时也会检查当前版本：标签已存在而 Release 缺失时补发；已发布时只下载核对，不覆盖安装包或重打标签。不会在公开仓库重新构建私有源码。
