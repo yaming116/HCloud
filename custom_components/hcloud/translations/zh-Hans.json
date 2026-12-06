@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "连接家庭",
-        "description": "给家庭起个名字，再选择通信通道即可。默认使用通道 1，连接地址和配对密钥均自动管理。保存后，在集成设置中打开“小程序扫码绑定”。\n\n公共通道仅供测试，不保证可用性。消息采用端到端加密，不修改 HA 已有 MQTT 集成。",
+        "description": "给家庭起个名字，再选择通信通道即可。默认使用通道 1，连接地址和配对密钥均自动管理。保存后，在集成设置中打开“小程序扫码绑定”。\n\n选择 HCloud 云端后，请到侧边栏“HCloud → 通信通道”完成公众号登记。EMQX、Mosquitto 公共通道无需登记，仅供测试，不保证可用性。消息采用端到端加密，不修改 HA 已有 MQTT 集成。",
         "data": {"name": "家庭名称", "channel": "通信通道"}
       },
       "exposure": {
@@ -169,7 +169,7 @@
     }
   },
   "selector": {
-    "channel": {"options": {"emqx": "通道 1（EMQX）", "mosquitto": "通道 2（Mosquitto）"}},
+    "channel": {"options": {"emqx": "通道 1（EMQX）", "mosquitto": "通道 2（Mosquitto）", "hcloud": "HCloud 云端"}},
     "exposure_mode": {"options": {"whitelist": "手动白名单（推荐）", "automatic": "按类型与房间自动开放"}},
     "review_action": {"options": {"save": "保存并应用", "edit_exposure": "调整开放范围", "edit_security": "调整控制权限", "edit_connection": "更换通信通道", "edit_more": "继续调整其他设置"}},
     "device_type": {"options": {"auto": "自动识别", "washer": "洗衣机", "dryer": "烘干机", "dishwasher": "洗碗机", "oven": "烤箱", "fridge": "冰箱", "purifier": "净水器"}},

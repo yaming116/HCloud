@@ -70,7 +70,7 @@ class PolicyForms:
 		elif len(A)>MAX_ENTITIES:B['base']='too_many_entities'
 		fields={schema.Required('action',default='save'):choice(['save','edit_exposure','edit_security','edit_connection']+(['edit_more']if self.is_options else[]),'review_action')}
 		if not A:fields[schema.Required('confirm_empty',default=False)]=selector.BooleanSelector()
-		E='\n'.join(f"- {A['name']} (`{A['entity_id']}`)"for A in A[:20]);F=sum(A['entity_id'].split('.',1)[0]in('lock','alarm_control_panel','siren')and not A['read_only']for A in A)if self.draft['allow_sensitive']else 0;return self.async_show_form(step_id='review',data_schema=schema.Schema(fields),errors=B,description_placeholders={'name':self.draft['name'],'connection':{'emqx':'1 · EMQX','mosquitto':'2 · Mosquitto'}.get(connection_channel(self.draft),'MQTT'),'entity_count':str(len(A)),'device_count':str(len({A['device_id']or A['entity_id']for A in A})),'readonly_count':str(sum(A['read_only']for A in A)),'sensitive_count':str(F),'sample':E or'-'})
+		E='\n'.join(f"- {A['name']} (`{A['entity_id']}`)"for A in A[:20]);F=sum(A['entity_id'].split('.',1)[0]in('lock','alarm_control_panel','siren')and not A['read_only']for A in A)if self.draft['allow_sensitive']else 0;return self.async_show_form(step_id='review',data_schema=schema.Schema(fields),errors=B,description_placeholders={'name':self.draft['name'],'connection':{'emqx':'1 · EMQX','mosquitto':'2 · Mosquitto','hcloud':'HCloud'}.get(connection_channel(self.draft),'MQTT'),'entity_count':str(len(A)),'device_count':str(len({A['device_id']or A['entity_id']for A in A})),'readonly_count':str(sum(A['read_only']for A in A)),'sensitive_count':str(F),'sample':E or'-'})
 class HCloudConfigFlow(PolicyForms,config_entries.ConfigFlow,domain=DOMAIN):
 	VERSION=1
 	@staticmethod

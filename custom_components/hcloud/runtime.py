@@ -1,17 +1,20 @@
 import asyncio
 import importlib
+import json
 import logging
 import time
 from collections import OrderedDict
 from datetime import timedelta
+from pathlib import Path
 from.bridge import Bridge,CURRENT_REQUEST
 from.lan_address import lan_endpoint
 from.capabilities import CATEGORIES,entity_snapshot
 from.history import recorder_activity,recorder_history
-from.settings import DEVICE_TYPES,MAX_ENTITIES,SHORTCUT_DOMAINS,SHORTCUT_ICONS,select_entities
+from.settings import DEVICE_TYPES,MAX_ENTITIES,SHORTCUT_DOMAINS,SHORTCUT_ICONS,connection_channel,select_entities
 _LOGGER=logging.getLogger(__name__)
 STATE_BATCH_SECONDS=.02
 ENUMS={'light':'LightEntityFeature','fan':'FanEntityFeature','climate':'ClimateEntityFeature','cover':'CoverEntityFeature','lock':'LockEntityFeature','vacuum':'VacuumEntityFeature','media_player':'MediaPlayerEntityFeature','water_heater':'WaterHeaterEntityFeature','humidifier':'HumidifierEntityFeature','alarm_control_panel':'AlarmControlPanelEntityFeature','siren':'SirenEntityFeature','valve':'ValveEntityFeature','lawn_mower':'LawnMowerEntityFeature'}
+def installed_version():return json.loads(Path(__file__).with_name('manifest.json').read_text(encoding='utf-8'))['version']
 def feature_names(domain,mask):
 	A=ENUMS.get(domain)
 	if not A or not isinstance(mask,int):return[]
@@ -108,7 +111,7 @@ class HCloudRuntime:
 			async with self.bridge.lock:await self.bridge._publish('migration',{'version':1,'active':True,'from':A['client_url'],'url':updated['client_url'],'issued_at':B,'expires_at':B+86400000},retain=True)
 		except Exception:_LOGGER.warning('Could not announce MQTT server change; clients must scan the new QR code')
 	async def async_start(self):
-		from homeassistant.const import EVENT_HOMEASSISTANT_STOP as C,EVENT_STATE_CHANGED as B;from homeassistant.core import callback as A;from homeassistant.helpers import area_registry as D,device_registry as E,entity_registry as F,floor_registry as G;from homeassistant.helpers.event import async_track_time_interval as H;from homeassistant.helpers.start import async_at_started as I
+		from homeassistant.const import EVENT_HOMEASSISTANT_STOP as C,EVENT_STATE_CHANGED as B;from homeassistant.core import callback as A;from homeassistant.helpers import area_registry as D,device_registry as E,entity_registry as F,floor_registry as G;from homeassistant.helpers.event import async_track_time_interval as H;from homeassistant.helpers.start import async_at_started as I;self.bridge.integration_version=await self.hass.async_add_executor_job(installed_version)
 		@A
 		def start_light_history(_hass):self._sync_light_history();self.light_history_active=True
 		@A
@@ -141,7 +144,7 @@ class HCloudRuntime:
 			from.transport import AnonymousTransport as J,MqttOutbox as K
 			async def anonymous_message(topic,payload):
 				if not self.closing:await self.bridge.handle(topic,payload)
-			def make_transport():return J(self.hass,self.settings['broker_host'],self.settings['broker_port'],f"{self.bridge.base}/command/+",anonymous_message)
+			def make_transport():return J(self.hass,self.settings['broker_host'],self.settings['broker_port'],f"{self.bridge.base}/command/+",anonymous_message,websocket_path='/mqtt'if connection_channel(self.settings)=='hcloud'else None)
 			if self.settings['lan_enabled']:from.lan import LocalHub as L;self.lan=L(self.bridge,self.settings['client_url']);self.bridge.local_publish=self.lan.publish;topic=f"{self.bridge.base}/migration";self.outbox=K(make_transport,self.mqtt_recovery_frames,(topic,self.bridge.codec.seal(topic,{'version':1,'active':False}),1,True))
 			else:self.transport=make_transport();await self.transport.async_start()
 		else:from homeassistant.components import mqtt;self.unsubscribers.append(await mqtt.async_subscribe(self.hass,f"{self.bridge.base}/command/+",message,qos=1))

@@ -1,7 +1,7 @@
 {
   "domain": "hcloud",
   "name": "HCloud MQTT Companion",
-  "version": "0.3.3",
+  "version": "0.3.8",
   "config_flow": true,
   "single_config_entry": true,
   "dependencies": ["http", "panel_custom", "websocket_api"],

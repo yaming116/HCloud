@@ -20,7 +20,8 @@ MODULES = (
 )
 ASSETS = (
     "manifest.json", "strings.json", "translations/en.json", "translations/zh-Hans.json",
-    "frontend/panel.js", "frontend/brand.png", "brand/icon.png", "brand/icon@2x.png",
+    "frontend/panel.js", "frontend/brand.png", "frontend/official-account-qr.jpeg",
+    "brand/icon.png", "brand/icon@2x.png",
     "history_metrics.json", "README.md", "THIRD_PARTY_NOTICES.md",
 )
 PAYLOAD = set(ASSETS) | {name + ".py" for name in MODULES}

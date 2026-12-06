@@ -7,13 +7,15 @@ import uuid
 import paho.mqtt.client as mqtt
 _LOGGER=logging.getLogger(__name__)
 class AnonymousTransport:
-	def __init__(self,hass,host,port,topic,message):self.hass,self.host,self.port=hass,host,port;self.topic,self.message=topic,message;self.client=None;self.closed=False;self.subscribed=False;self.tasks=set()
+	def __init__(self,hass,host,port,topic,message,*,websocket_path=None):self.hass,self.host,self.port=hass,host,port;self.topic,self.message=topic,message;self.websocket_path=websocket_path;self.client=None;self.closed=False;self.subscribed=False;self.tasks=set()
 	@property
 	def connected(self):return not self.closed and self.subscribed and self.client is not None and self.client.is_connected()
 	async def async_start(self):
-		C=asyncio.get_running_loop();B=C.create_future();D=getattr(mqtt,'CallbackAPIVersion',None);E={'callback_api_version':D.VERSION2}if D else{};A=self.client=mqtt.Client(client_id=f"hc_ha_{uuid.uuid4().hex[:20]}",clean_session=True,protocol=mqtt.MQTTv311,**E);A.max_queued_messages_set(32)
+		C=asyncio.get_running_loop();B=C.create_future();D=getattr(mqtt,'CallbackAPIVersion',None);E={'callback_api_version':D.VERSION2}if D else{};A=self.client=mqtt.Client(client_id=f"hc_ha_{uuid.uuid4().hex[:20]}",clean_session=True,protocol=mqtt.MQTTv311,transport='websockets'if self.websocket_path else'tcp',**E)
+		if self.websocket_path:A.ws_set_options(path=self.websocket_path)
+		F=self.topic.split('/')[2];A.username_pw_set(f"hcloud:{F}",'');A.max_queued_messages_set(32)
 		if D:A.connect_timeout=8
-		A.reconnect_delay_set(1,30);F=await self.hass.async_add_executor_job(ssl.create_default_context);A.tls_set_context(F)
+		A.reconnect_delay_set(1,30);G=await self.hass.async_add_executor_job(ssl.create_default_context);A.tls_set_context(G)
 		def subscribed(_client,_userdata,_mid,reasons,_properties=None):
 			A=bool(reasons)and all(reason in(0,1,2)if isinstance(reason,int)else not reason.is_failure for reason in reasons);self.subscribed=A
 			def finish():

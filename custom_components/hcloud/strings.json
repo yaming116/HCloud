@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Connect your home",
-        "description": "Name your home and choose a channel. Channel 1 is selected by default; connection details and the pairing key are managed automatically. After saving, open Scan to bind in the integration settings.\n\nPublic channels are for testing and have no availability guarantee. Messages use end-to-end encryption; HA's existing MQTT integration is not changed.",
+        "description": "Name your home and choose a channel. Channel 1 is selected by default; connection details and the pairing key are managed automatically. After saving, open Scan to bind in the integration settings.\n\nHCloud Cloud requires WeChat registration in HCloud → Connection after setup. Public EMQX and Mosquitto channels need no registration and have no availability guarantee. Messages use end-to-end encryption; HA's existing MQTT integration is not changed.",
         "data": {"name": "Home name", "channel": "Communication channel"}
       },
       "exposure": {
@@ -169,7 +169,7 @@
     }
   },
   "selector": {
-    "channel": {"options": {"emqx": "Channel 1 (EMQX)", "mosquitto": "Channel 2 (Mosquitto)"}},
+    "channel": {"options": {"emqx": "Channel 1 (EMQX)", "mosquitto": "Channel 2 (Mosquitto)", "hcloud": "HCloud Cloud"}},
     "exposure_mode": {"options": {"whitelist": "Manual whitelist (recommended)", "automatic": "Automatically include matching types and areas"}},
     "review_action": {"options": {"save": "Save and apply", "edit_exposure": "Edit devices", "edit_security": "Edit control permissions", "edit_connection": "Change channel", "edit_more": "Continue editing other settings"}},
     "device_type": {"options": {"auto": "Automatic", "washer": "Washing machine", "dryer": "Dryer", "dishwasher": "Dishwasher", "oven": "Oven", "fridge": "Refrigerator", "purifier": "Water purifier"}},

@@ -42,7 +42,7 @@ class Bridge:
 	def __init__(self,instance_id,clients,entities,call_service,publish,*,clock=None,codec=None,history=None,activity=None,forecast=None,local_publish=None,location_history=None):
 		if not IDENTIFIER.fullmatch(instance_id):raise ValueError('invalid_instance_id')
 		if not clients or any(not IDENTIFIER.fullmatch(client)for client in clients):raise ValueError('invalid_clients')
-		self.base=f"hcloud/v1/{instance_id}";self.clients=set(clients);self.entities=entities;self.call_service=call_service;self.publish=publish;self.local_publish=local_publish;self.clock=clock or(lambda:int(time.time()*1000));self.session=uuid.uuid4().hex;self.revision=0;self.cache=OrderedDict();self.lock=asyncio.Lock();self.last_request={};self.last_consumed={};self.device_locks={};self.inflight={};self.handlers=set();self.closed=False;self.codec=codec;self.published_entities=None;self.force_full=False;self.history=history;self.activity=activity;self.forecast=forecast;self.location_history=location_history;self.forecast_busy=set();self.execution_logs=[];self.logs_since=self.clock();self.history_busy=False;self.activity_cursor_key=uuid.uuid4().bytes
+		self.base=f"hcloud/v1/{instance_id}";self.clients=set(clients);self.entities=entities;self.call_service=call_service;self.publish=publish;self.local_publish=local_publish;self.clock=clock or(lambda:int(time.time()*1000));self.session=uuid.uuid4().hex;self.revision=0;self.cache=OrderedDict();self.lock=asyncio.Lock();self.last_request={};self.last_consumed={};self.device_locks={};self.inflight={};self.handlers=set();self.closed=False;self.codec=codec;self.published_entities=None;self.force_full=False;self.history=history;self.activity=activity;self.forecast=forecast;self.location_history=location_history;self.forecast_busy=set();self.execution_logs=[];self.logs_since=self.clock();self.history_busy=False;self.activity_cursor_key=uuid.uuid4().bytes;self.integration_version=''
 	async def snapshot(self):
 		async with self.lock:await self._broadcast_locked();return self._snapshot()
 	def _snapshot(self):return{'version':1,'session':self.session,'revision':self.revision,'generated_at':self.clock(),'updates':True,'entities':copy.deepcopy(self.published_entities)}
@@ -62,7 +62,7 @@ class Bridge:
 		try:await self._publish(suffix,payload,retain)
 		except BaseException:self.force_full=True;raise
 		self.published_entities,self.force_full=entities,False;return G,round((time.monotonic()-F)*1000,2)
-	def availability(self,online=True):return{'version':1,'session':self.session,'online':online,'generated_at':self.clock(),'expires_in':90000,'revision':self.revision}
+	def availability(self,online=True):return{'version':1,'session':self.session,'online':online,'generated_at':self.clock(),'expires_in':90000,'revision':self.revision,'integration_version':self.integration_version}
 	async def heartbeat(self,online=True,**metadata):await self._publish('availability',{**self.availability(online),**metadata},True)
 	def encode_mqtt(self,suffix,payload):
 		if not self.codec:return json.dumps(payload,ensure_ascii=False,allow_nan=False)

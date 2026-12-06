@@ -8,11 +8,11 @@ MAX_ENTITIES=500
 SHORTCUT_DOMAINS={'scene','script','input_button','automation'}
 SHORTCUT_ICONS={'sparkles':'mdi:creation','play':'mdi:play','circle-play':'mdi:play-circle-outline','workflow':'mdi:robot-outline','house':'mdi:home-outline','log-out':'mdi:logout','clapperboard':'mdi:movie-open-outline','moon':'mdi:weather-night','sun':'mdi:white-balance-sunny','shield-check':'mdi:shield-check-outline','lightbulb':'mdi:lightbulb-outline','power':'mdi:power'}
 DEFAULT_CHANNEL='emqx'
-CHANNELS={DEFAULT_CHANNEL:{'broker_host':'broker.emqx.io','broker_port':8883,'client_url':'wss://broker.emqx.io:8084/mqtt'},'mosquitto':{'broker_host':'test.mosquitto.org','broker_port':8886,'client_url':'wss://test.mosquitto.org:8081/mqtt'}}
+CHANNELS={DEFAULT_CHANNEL:{'broker_host':'broker.emqx.io','broker_port':8883,'client_url':'wss://broker.emqx.io:8084/mqtt'},'mosquitto':{'broker_host':'test.mosquitto.org','broker_port':8886,'client_url':'wss://test.mosquitto.org:8081/mqtt'},'hcloud':{'broker_host':'mqttx.jtsh.top','broker_port':443,'client_url':'wss://mqttx.jtsh.top/mqtt'}}
 ENTITY_ID=re.compile('^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$')
 DEVICE_TYPES={'washer':('appliances','washing-machine'),'dryer':('appliances','washing-machine'),'dishwasher':('appliances','cooking-pot'),'oven':('appliances','cooking-pot'),'fridge':('appliances','refrigerator'),'purifier':('appliances','droplets')}
 FILTER_LISTS='include_devices','include_entities','include_areas','exclude_devices','exclude_entities','exclude_areas','read_only_devices','read_only_entities','home_devices'
-DEFAULTS={'name':'HCloud','instance_id':'home','clients':['phone_owner'],'transport_mode':'acl',**CHANNELS['emqx'],'pairing_key':'','lan_enabled':True,'lan_url':'','exposure_mode':'whitelist','domains':sorted(set(CATEGORIES)-LOCATION_DOMAINS),**{A:[]for A in FILTER_LISTS},'include_auxiliary':False,'allow_sensitive':False,'device_types':{},'remote_commands':{},'remote_command_labels':{},'remote_devices':{},'home_shortcuts_mode':'automatic','home_shortcuts':[],'home_shortcut_icons':{},'weather_entity':''}
+DEFAULTS={'name':'HCloud','instance_id':'home','clients':['phone_owner'],'transport_mode':'acl',**CHANNELS['emqx'],'pairing_key':'','mqtt_registration_required':False,'lan_enabled':True,'lan_url':'','exposure_mode':'whitelist','domains':sorted(set(CATEGORIES)-LOCATION_DOMAINS),**{A:[]for A in FILTER_LISTS},'include_auxiliary':False,'allow_sensitive':False,'device_types':{},'remote_commands':{},'remote_command_labels':{},'remote_devices':{},'home_shortcuts_mode':'automatic','home_shortcuts':[],'home_shortcut_icons':{},'weather_entity':''}
 class SettingsError(ValueError):
 	def __init__(self,field,code):self.field=field;self.code=code;super().__init__(code)
 def connection_channel(settings):
@@ -20,6 +20,7 @@ def connection_channel(settings):
 	for(A,B)in CHANNELS.items():
 		if all(settings[field]==value for(field,value)in B.items()):return A
 	return'custom'
+def cloud_registration_required(settings):A=connection_channel(settings);return A=='hcloud'or settings['mqtt_registration_required']and A=='custom'and settings['broker_host']not in{A['broker_host']for A in CHANNELS.values()}
 def valid_entity(value,domain=None):return isinstance(value,str)and bool(ENTITY_ID.fullmatch(value))and value.split('.',1)[0]in CATEGORIES and(domain is None or value.startswith(f"{domain}."))
 def normalize_settings(value):
 	settings=deepcopy(DEFAULTS);settings.update(deepcopy(value));settings.pop('camera_urls',None);F=settings['name']
@@ -30,7 +31,8 @@ def normalize_settings(value):
 	if not isinstance(C,list)or not 1<=len(C)<=100 or any(not isinstance(A,str)or not IDENTIFIER.fullmatch(A)for A in C):raise SettingsError('clients','invalid_clients')
 	settings['clients']=list(dict.fromkeys(C))
 	if settings['transport_mode']not in('acl','anonymous'):raise SettingsError('transport_mode','invalid_mode')
-	if type(settings['lan_enabled'])is not bool:raise SettingsError('lan_enabled','invalid_boolean')
+	for field in('lan_enabled','mqtt_registration_required'):
+		if type(settings[field])is not bool:raise SettingsError(field,'invalid_boolean')
 	if settings['lan_url']!='':
 		try:settings['lan_url']=lan_origin(settings['lan_url'])
 		except ValueError:raise SettingsError('lan_url','invalid_lan_url')from None
