@@ -1,0 +1,188 @@
+{
+  "title": "HCloud 智能家居",
+  "config": {
+    "step": {
+      "user": {
+        "title": "连接家庭",
+        "description": "给家庭起个名字，再选择通信通道即可。默认使用通道 1，连接地址和配对密钥均自动管理。保存后，在集成设置中打开“小程序扫码绑定”。\n\n公共通道仅供测试，不保证可用性。消息采用端到端加密，不修改 HA 已有 MQTT 集成。",
+        "data": {"name": "家庭名称", "channel": "通信通道"}
+      },
+      "exposure": {
+        "title": "选择开放设备",
+        "description": "选择可以在小程序查看和控制的设备。推荐手动选择；自动模式会纳入今后符合条件的新设备。类型和房间始终限制范围，黑名单优先。房间不选表示全部；自动模式下不使用设备白名单。",
+        "data": {
+          "exposure_mode": "开放模式", "domains": "设备与实体类型",
+          "include_areas": "房间范围（不选为全部）", "include_devices": "允许的设备（白名单，手选模式）",
+          "exclude_devices": "不允许的设备（黑名单）",
+          "include_entities": "额外开放的单独实体（手选模式）",
+          "exclude_areas": "不开放的房间", "exclude_entities": "不开放的实体",
+          "include_auxiliary": "包含设备配置项与诊断信息"
+        },
+        "sections": {"advanced": {"name": "精细筛选（按需展开）", "data": {
+          "include_entities": "额外开放的单独实体（手选模式）",
+          "exclude_areas": "不开放的房间", "exclude_entities": "不开放的实体",
+          "include_auxiliary": "包含设备配置项与诊断信息"
+        }}}
+      },
+      "security": {
+        "title": "设备控制权限",
+        "description": "只读设备可查看状态，但不能执行任何控制，直接发送 MQTT 命令也会被拒绝。门锁、布撤防、警笛等敏感操作默认关闭；启用后仍需小程序确认，并按设备要求输入密码。",
+        "data": {"allow_sensitive": "允许门锁、布撤防和警笛控制", "read_only_devices": "仅查看、不可控制的设备",
+                 "read_only_entities": "仅查看、不可控制的实体"},
+        "sections": {"advanced": {"name": "单独实体权限", "data": {"read_only_entities": "仅查看、不可控制的实体"}}}
+      },
+      "review": {
+        "title": "保存前确认",
+        "description": "**{name}** · 通信通道：{connection}\n\n将开放 **{device_count} 台设备 / {entity_count} 个实体**，其中 {readonly_count} 个实体仅可查看，{sensitive_count} 个实体允许敏感操作。\n\n仅统计目前有状态的实体，最多 500 个；设备上线后数量可能变化。前 20 个实体：\n\n{sample}\n\n保存后，在集成设置中打开“小程序扫码绑定”。",
+        "data": {"action": "下一步", "confirm_empty": "确认暂不开放任何实体，仍然保存"}
+      }
+    },
+    "error": {
+      "invalid_name": "家庭名称应为 1 至 64 个字符。",
+      "invalid_identifier": "仅支持 1 至 64 位字母、数字、下划线或连字符。",
+      "invalid_clients": "请添加 1 至 100 个 MQTT 用户名，仅含字母、数字、下划线或连字符。",
+      "invalid_mode": "请选择有效选项。",
+      "invalid_broker": "请填写有效的 MQTT 主机和 1 至 65535 的 TLS 端口。",
+      "invalid_pairing_key": "匿名模式需要 256 位配对密钥：恰好 64 个十六进制字符。",
+      "invalid_client_url": "请填写有效的 wss:// 地址，不含账户密码、查询参数或片段标识。",
+      "invalid_domains": "请选择支持的设备类型。",
+      "invalid_selection": "请选择有效的设备、实体或房间。",
+      "invalid_boolean": "请选择开启或关闭。",
+      "too_many_entities": "超过 500 个实体，请选择“调整开放范围”缩小类型、房间或设备范围。",
+      "empty_confirmation_required": "当前没有开放实体，请调整范围，或明确确认空清单。"
+    },
+    "abort": {"single_instance_allowed": "HCloud 已配置，请从现有集成的选项中调整设备与权限。", "already_configured": "该家庭 ID 已配置。", "unsupported_ha_version": "HCloud 需要 Home Assistant Core {minimum} 或更高版本，当前版本为 {installed}。"}
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "HCloud 设置",
+        "menu_options": {
+          "management": "打开独立管理页面",
+          "pairing": "小程序扫码绑定",
+          "connection": "通信通道",
+          "exposure": "设备与房间",
+          "security": "控制权限",
+          "advanced": "高级设置",
+          "review": "预览最终开放设备"
+        }
+      },
+      "management": {
+        "title": "HCloud 管理",
+        "description": "[打开 HCloud 独立管理页面](/hcloud)\n\n也可从 HA 左侧边栏直接进入 HCloud。原弹框设置保留作为兼容入口。",
+        "data": {}
+      },
+      "advanced": {
+        "title": "高级设置",
+        "menu_options": {
+          "device": "家电显示类型", "remote": "遥控指令白名单",
+          "pairing_security": "重置配对密钥", "init": "返回常用设置"
+        }
+      },
+      "pairing": {
+        "title": "绑定客户端",
+        "description": "二维码始终使用已保存的配置，更换通道后请先保存再扫码。每部手机或平板会自动生成并保存独立标识，无需手工配置。",
+        "data": {"client_id": "客户端标识"}
+      },
+      "pairing_qr": {
+        "title": "使用小程序扫码",
+        "description": "![HCloud 配对二维码]({qr_url})\n\n在 HCloud 小程序“连接设置”中选择“扫码绑定 HA”。支持多部手机或平板同时绑定、控制此家庭，每台客户端自动保存独立随机标识，无需手填。图片与二维码 10 分钟后过期。二维码含家庭密钥，请勿分享或公开截图。过期不能撤销已复制的密钥，泄露后须轮换家庭密钥。更换服务器后，重新扫码可替换连接。继续返回设置，不修改当前配置。",
+        "data": {}
+      },
+      "connection": {
+        "title": "通信通道",
+        "description": "优先局域网直连。服务器地址留空则自动选择；Docker 桥接网络请填写宿主机内网 IP 和映射端口，例如 ws://192.168.1.20:8123/api/hcloud/lan。HA 使用 HTTPS 时填 wss://。\n\nMQTT 地址自动配置。旧通道可用时会通知小程序切换，否则请重新扫码。",
+        "data": {"channel": "备用 MQTT 通道", "lan_enabled": "启用局域网直连", "lan_url": "内网 WSS Server 地址（可选）"}
+      },
+      "pairing_security": {
+        "title": "重置配对",
+        "description": "二维码或密钥曾被分享时，可在这里重置。保存后，所有已绑定的小程序都必须重新扫码；这里不会展示密钥。所有持钥者共享权限且可互相冒充，删除客户端标识不能撤销已复制的密钥。取消则放弃本次重置。",
+        "data": {"confirm_rotation": "我已了解，所有已绑定客户端都需要重新扫码"}
+      },
+      "exposure": {
+        "title": "选择开放设备",
+        "description": "手选模式只开放白名单设备或单独实体；自动模式纳入今后新增的匹配实体，不使用设备白名单。类型和房间范围始终生效，黑名单优先，隐藏、禁用实体不开放。房间不选表示全部。",
+        "data": {
+          "exposure_mode": "开放模式", "domains": "设备与实体类型",
+          "include_areas": "房间范围（不选为全部）", "include_devices": "允许的设备（白名单，手选模式）",
+          "exclude_devices": "不允许的设备（黑名单）",
+          "include_entities": "额外开放的单独实体（手选模式）",
+          "exclude_areas": "不开放的房间", "exclude_entities": "不开放的实体",
+          "include_auxiliary": "包含设备配置项与诊断信息"
+        },
+        "sections": {"advanced": {"name": "精细筛选（按需展开）", "data": {
+          "include_entities": "额外开放的单独实体（手选模式）",
+          "exclude_areas": "不开放的房间", "exclude_entities": "不开放的实体",
+          "include_auxiliary": "包含设备配置项与诊断信息"
+        }}}
+      },
+      "security": {
+        "title": "设备控制权限",
+        "description": "只读实体保留展示，但禁止所有服务调用。门锁、布撤防、警笛等敏感操作默认关闭，启用后仍需小程序确认。",
+        "data": {"allow_sensitive": "允许门锁、布撤防和警笛控制", "read_only_devices": "仅查看、不可控制的设备",
+                 "read_only_entities": "仅查看、不可控制的实体"},
+        "sections": {"advanced": {"name": "单独实体权限", "data": {"read_only_entities": "仅查看、不可控制的实体"}}}
+      },
+      "device": {
+        "title": "选择家电",
+        "description": "选择 HA 设备后调整其分类与图标；不会授予访问权限，也不会生成 HA 不支持的控制。",
+        "data": {"device_id": "设备"}
+      },
+      "device_type": {
+        "title": "家电显示类型",
+        "description": "选择自动识别可恢复默认显示；控制能力始终由 HA 设备实际支持的服务决定。",
+        "data": {"device_type": "显示类型"}
+      },
+      "remote": {
+        "title": "选择遥控设备",
+        "data": {"entity_id": "遥控实体"}
+      },
+      "remote_commands": {
+        "title": "允许发送的遥控指令",
+        "description": "**{entity_id}**：填写 HA 遥控集成已支持的准确指令名称。清空可关闭指令发送；设备开放范围和只读规则仍然生效。",
+        "data": {"commands": "允许的指令名称"}
+      },
+      "review": {
+        "title": "保存前确认",
+        "description": "**{name}** · 通信通道：{connection}\n\n将开放 **{device_count} 台设备 / {entity_count} 个实体**，其中 {readonly_count} 个实体仅可查看，{sensitive_count} 个实体允许敏感操作。\n\n当前前 20 个实体：\n\n{sample}\n\n可保存应用，也可继续调整其他设置。保存后仅重载 HCloud，不重启 HA；取消则放弃全部草稿修改。",
+        "data": {"action": "下一步", "confirm_empty": "确认暂不开放任何实体，仍然保存"}
+      }
+    },
+    "error": {
+      "rotation_confirmation_required": "请确认已了解所有客户端都需要重新扫码。",
+      "invalid_clients": "请添加 1 至 100 个格式有效的 MQTT 用户名。",
+      "invalid_lan_url": "请输入内网 IPv4 的 WS 或 WSS 地址，或留空自动选择。",
+      "invalid_mode": "请选择有效选项。",
+      "invalid_broker": "请填写有效的 MQTT 主机和 1 至 65535 的 TLS 端口。",
+      "invalid_pairing_key": "匿名模式需要 256 位配对密钥：恰好 64 个十六进制字符。",
+      "invalid_client_url": "请填写有效的 wss:// 地址，不含账户密码、查询参数或片段标识。",
+      "pairing_requires_anonymous": "扫码绑定仅支持匿名加密模式。请先切换连接方式并保存。",
+      "invalid_domains": "请选择支持的设备类型。",
+      "invalid_selection": "请选择有效的设备、实体或房间。",
+      "invalid_boolean": "请选择开启或关闭。",
+      "too_many_entities": "超过 500 个实体，请选择“调整开放范围”缩小范围。",
+      "empty_confirmation_required": "当前没有开放实体，请调整范围，或明确确认空清单。",
+      "device_missing": "该设备已不存在，请重新选择。",
+      "entity_missing": "请选择存在且类型正确的实体。",
+      "invalid_device_type": "请选择支持的家电类型。",
+      "invalid_commands": "最多添加 100 个非空指令，每项不超过 128 个字符。"
+    }
+  },
+  "selector": {
+    "channel": {"options": {"emqx": "通道 1（EMQX）", "mosquitto": "通道 2（Mosquitto）"}},
+    "exposure_mode": {"options": {"whitelist": "手动白名单（推荐）", "automatic": "按类型与房间自动开放"}},
+    "review_action": {"options": {"save": "保存并应用", "edit_exposure": "调整开放范围", "edit_security": "调整控制权限", "edit_connection": "更换通信通道", "edit_more": "继续调整其他设置"}},
+    "device_type": {"options": {"auto": "自动识别", "washer": "洗衣机", "dryer": "烘干机", "dishwasher": "洗碗机", "oven": "烤箱", "fridge": "冰箱", "purifier": "净水器"}},
+    "domains": {"options": {
+      "light": "灯光", "switch": "插座与开关", "fan": "风扇", "climate": "空调与温控",
+      "cover": "窗帘与百叶", "lock": "门锁", "vacuum": "扫地机器人", "lawn_mower": "割草机",
+      "media_player": "电视与影音", "water_heater": "热水器", "humidifier": "加湿器",
+      "alarm_control_panel": "安防布撤防", "siren": "警笛", "valve": "阀门", "remote": "遥控器",
+      "sensor": "传感器", "binary_sensor": "二值传感器", "weather": "天气", "scene": "场景",
+      "script": "脚本", "button": "设备按钮", "input_button": "辅助按钮", "input_boolean": "辅助开关",
+      "number": "设备数值设置", "input_number": "辅助数值", "select": "设备程序与选项",
+      "input_select": "辅助选项", "text": "设备文字设置", "input_text": "辅助文字", "automation": "自动化", "event": "事件",
+      "person": "人员位置", "device_tracker": "设备位置", "zone": "地图区域"
+    }}
+  }
+}

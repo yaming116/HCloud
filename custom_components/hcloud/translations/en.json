@@ -1,0 +1,188 @@
+{
+  "title": "HCloud MQTT Companion",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect your home",
+        "description": "Name your home and choose a channel. Channel 1 is selected by default; connection details and the pairing key are managed automatically. After saving, open Scan to bind in the integration settings.\n\nPublic channels are for testing and have no availability guarantee. Messages use end-to-end encryption; HA's existing MQTT integration is not changed.",
+        "data": {"name": "Home name", "channel": "Communication channel"}
+      },
+      "exposure": {
+        "title": "Device exposure",
+        "description": "Choose devices to share with the Mini Program. Manual selection is recommended; automatic mode also includes future matching devices. Types and rooms always limit the scope, and blacklists take priority. Leave rooms empty for all rooms. In automatic mode, the device whitelist is ignored.",
+        "data": {
+          "exposure_mode": "Exposure mode", "domains": "Device and entity types",
+          "include_areas": "Rooms (empty = all)", "include_devices": "Devices to share (manual mode)",
+          "exclude_devices": "Devices never shared",
+          "include_entities": "Additional individual entities (manual mode)",
+          "exclude_areas": "Rooms never shared", "exclude_entities": "Entities never shared",
+          "include_auxiliary": "Include configuration and diagnostic entities"
+        },
+        "sections": {"advanced": {"name": "Fine-grained filters", "data": {
+          "include_entities": "Additional individual entities (manual mode)",
+          "exclude_areas": "Rooms never shared", "exclude_entities": "Entities never shared",
+          "include_auxiliary": "Include configuration and diagnostic entities"
+        }}}
+      },
+      "security": {
+        "title": "Control permissions",
+        "description": "Read-only devices remain visible but cannot execute any action, even through a direct MQTT command. Sensitive lock, alarm and siren actions are off by default. Enabling them still requires confirmation in the client and a code when required by the device.",
+        "data": {"allow_sensitive": "Allow lock, alarm and siren actions", "read_only_devices": "View-only devices",
+                 "read_only_entities": "View-only entities"},
+        "sections": {"advanced": {"name": "Individual entity permissions", "data": {"read_only_entities": "View-only entities"}}}
+      },
+      "review": {
+        "title": "Review before saving",
+        "description": "**{name}** · Channel: {connection}\n\n**{device_count} devices / {entity_count} entities**, {readonly_count} view-only entities, {sensitive_count} sensitive entities permitted.\n\nCurrent stateful entities only; maximum 500. Counts can change as devices become available. First 20 entities:\n\n{sample}\n\nAfter saving, open Scan to bind in the integration settings.",
+        "data": {"action": "Next action", "confirm_empty": "Save intentionally without exposing any entities"}
+      }
+    },
+    "error": {
+      "invalid_name": "Enter a home name of 1–64 characters.",
+      "invalid_identifier": "Use 1–64 letters, digits, underscores or hyphens.",
+      "invalid_clients": "Add 1–100 MQTT usernames using only letters, digits, underscores or hyphens.",
+      "invalid_mode": "Select a valid option.",
+      "invalid_broker": "Enter a valid MQTT host and TLS port from 1 to 65535.",
+      "invalid_pairing_key": "Anonymous mode requires a 256-bit pairing key: exactly 64 hex characters.",
+      "invalid_client_url": "Enter a valid wss:// URL without credentials, a query or a fragment.",
+      "invalid_domains": "Select valid device types.",
+      "invalid_selection": "Select valid devices, entities or areas.",
+      "invalid_boolean": "Choose on or off.",
+      "too_many_entities": "More than 500 entities are selected. Choose Edit exposure and narrow the scope.",
+      "empty_confirmation_required": "No entities are exposed. Edit the scope or explicitly confirm the empty selection."
+    },
+    "abort": {"single_instance_allowed": "HCloud is already configured. Use its options to adjust devices and permissions.", "already_configured": "This home ID is already configured.", "unsupported_ha_version": "HCloud requires Home Assistant Core {minimum} or newer. Installed version: {installed}."}
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "HCloud settings",
+        "menu_options": {
+          "management": "Open full-page settings",
+          "pairing": "Scan to bind the Mini Program",
+          "connection": "Communication channel",
+          "exposure": "Devices and rooms",
+          "security": "Control permissions",
+          "advanced": "Advanced settings",
+          "review": "Preview exposed devices"
+        }
+      },
+      "management": {
+        "title": "HCloud management",
+        "description": "[Open HCloud full-page settings](/hcloud)\n\nYou can also open HCloud from the sidebar. Existing dialog settings remain available as a fallback.",
+        "data": {}
+      },
+      "advanced": {
+        "title": "Advanced settings",
+        "menu_options": {
+          "device": "Appliance display type", "remote": "Remote command allowlist",
+          "pairing_security": "Reset pairing key", "init": "Back to settings"
+        }
+      },
+      "pairing": {
+        "title": "Bind a client",
+        "description": "The QR code uses saved settings; save channel changes first. Each phone or tablet receives its own local identifier automatically.",
+        "data": {"client_id": "Client identifier"}
+      },
+      "pairing_qr": {
+        "title": "Scan from the Mini Program",
+        "description": "![HCloud pairing QR code]({qr_url})\n\nIn HCloud, open Connection settings and Scan to bind. Multiple phones or tablets can bind to this family and control it simultaneously; each receives a local random identifier automatically. The image and code expire in 10 minutes. It contains the family key; do not share or post screenshots. Expiry does not revoke a copied key: rotate the family key if exposed. After a server change, scan a new QR to replace the connection. Continue returns to settings without changing configuration.",
+        "data": {}
+      },
+      "connection": {
+        "title": "Communication channel",
+        "description": "Local connections are preferred. Leave the server address blank for automatic selection. For Docker bridge networking, use the host's private IP and published port, for example ws://192.168.1.20:8123/api/hcloud/lan. Use wss:// if HA uses HTTPS.\n\nMQTT addresses are set automatically. When possible, the old channel notifies the Mini Program to switch. Otherwise, scan a new QR code.",
+        "data": {"channel": "Fallback MQTT channel", "lan_enabled": "Enable direct local connections", "lan_url": "Local WSS Server address (optional)"}
+      },
+      "pairing_security": {
+        "title": "Reset pairing",
+        "description": "Use this if a QR code or pairing key was shared unintentionally. After saving, ALL existing clients must scan again. The key is never displayed here. Key holders share permissions and can impersonate each other; removing an identifier does not revoke a copied key. Canceling discards the reset.",
+        "data": {"confirm_rotation": "I understand that all clients will need to scan again"}
+      },
+      "exposure": {
+        "title": "Device exposure",
+        "description": "Manual mode shares only selected devices or individual entities. Automatic mode also includes future matches; its device whitelist is ignored. Types and rooms always apply. Blacklists take priority; hidden and disabled entities are never shared. Leave rooms empty for all rooms.",
+        "data": {
+          "exposure_mode": "Exposure mode", "domains": "Device and entity types",
+          "include_areas": "Rooms (empty = all)", "include_devices": "Devices to share (manual mode)",
+          "exclude_devices": "Devices never shared",
+          "include_entities": "Additional individual entities (manual mode)",
+          "exclude_areas": "Rooms never shared", "exclude_entities": "Entities never shared",
+          "include_auxiliary": "Include configuration and diagnostic entities"
+        },
+        "sections": {"advanced": {"name": "Fine-grained filters", "data": {
+          "include_entities": "Additional individual entities (manual mode)",
+          "exclude_areas": "Rooms never shared", "exclude_entities": "Entities never shared",
+          "include_auxiliary": "Include configuration and diagnostic entities"
+        }}}
+      },
+      "security": {
+        "title": "Control permissions",
+        "description": "Read-only entities remain visible but all service calls are blocked. Sensitive lock, alarm and siren controls are off by default and always require client confirmation.",
+        "data": {"allow_sensitive": "Allow lock, alarm and siren actions", "read_only_devices": "View-only devices",
+                 "read_only_entities": "View-only entities"},
+        "sections": {"advanced": {"name": "Individual entity permissions", "data": {"read_only_entities": "View-only entities"}}}
+      },
+      "device": {
+        "title": "Choose an appliance",
+        "description": "Choose a HA device to change its category and icon. This never grants device access or creates unsupported controls.",
+        "data": {"device_id": "Device"}
+      },
+      "device_type": {
+        "title": "Appliance display type",
+        "description": "Automatic restores normal entity-based appearance. Existing HA capabilities determine all controls.",
+        "data": {"device_type": "Display type"}
+      },
+      "remote": {
+        "title": "Choose a remote",
+        "data": {"entity_id": "Remote entity"}
+      },
+      "remote_commands": {
+        "title": "Allowed remote commands",
+        "description": "**{entity_id}**: add the exact command names already supported by the HA remote integration. Clear the list to disable send_command. Exposure and read-only rules still apply.",
+        "data": {"commands": "Allowed command names"}
+      },
+      "review": {
+        "title": "Review before saving",
+        "description": "**{name}** · Channel: {connection}\n\n**{device_count} devices / {entity_count} entities**, {readonly_count} view-only entities, {sensitive_count} sensitive entities permitted.\n\nFirst 20 current entities:\n\n{sample}\n\nSave to apply, or continue editing other settings. Saving reloads only HCloud; HA does not restart. Canceling discards all changes.",
+        "data": {"action": "Next action", "confirm_empty": "Save intentionally without exposing any entities"}
+      }
+    },
+    "error": {
+      "rotation_confirmation_required": "Confirm that all clients will need to scan again.",
+      "invalid_clients": "Add 1–100 valid MQTT usernames.",
+      "invalid_lan_url": "Enter a WS or WSS address with a private IPv4 address, or leave it blank.",
+      "invalid_mode": "Select a valid option.",
+      "invalid_broker": "Enter a valid MQTT host and TLS port from 1 to 65535.",
+      "invalid_pairing_key": "Anonymous mode requires a 256-bit pairing key: exactly 64 hex characters.",
+      "invalid_client_url": "Enter a valid wss:// URL without credentials, a query or a fragment.",
+      "pairing_requires_anonymous": "QR binding is available in anonymous encrypted mode. Switch the connection mode and save first.",
+      "invalid_domains": "Select valid device types.",
+      "invalid_selection": "Select valid devices, entities or areas.",
+      "invalid_boolean": "Choose on or off.",
+      "too_many_entities": "More than 500 entities are selected. Choose Edit exposure and narrow the scope.",
+      "empty_confirmation_required": "No entities are exposed. Edit the scope or explicitly confirm the empty selection.",
+      "device_missing": "This device no longer exists. Select another device.",
+      "entity_missing": "Select an existing entity of the correct type.",
+      "invalid_device_type": "Select a supported appliance type.",
+      "invalid_commands": "Add at most 100 non-empty command names, each at most 128 characters."
+    }
+  },
+  "selector": {
+    "channel": {"options": {"emqx": "Channel 1 (EMQX)", "mosquitto": "Channel 2 (Mosquitto)"}},
+    "exposure_mode": {"options": {"whitelist": "Manual whitelist (recommended)", "automatic": "Automatically include matching types and areas"}},
+    "review_action": {"options": {"save": "Save and apply", "edit_exposure": "Edit devices", "edit_security": "Edit control permissions", "edit_connection": "Change channel", "edit_more": "Continue editing other settings"}},
+    "device_type": {"options": {"auto": "Automatic", "washer": "Washing machine", "dryer": "Dryer", "dishwasher": "Dishwasher", "oven": "Oven", "fridge": "Refrigerator", "purifier": "Water purifier"}},
+    "domains": {"options": {
+      "light": "Lights", "switch": "Plugs and switches", "fan": "Fans", "climate": "Air conditioning and thermostats",
+      "cover": "Curtains and blinds", "lock": "Locks", "vacuum": "Robot vacuums", "lawn_mower": "Lawn mowers",
+      "media_player": "TV and media players", "water_heater": "Water heaters", "humidifier": "Humidifiers",
+      "alarm_control_panel": "Alarm systems", "siren": "Sirens", "valve": "Valves", "remote": "Remotes",
+      "sensor": "Sensors", "binary_sensor": "Binary sensors", "weather": "Weather", "scene": "Scenes",
+      "script": "Scripts", "button": "Device buttons", "input_button": "Helper buttons", "input_boolean": "Helper switches",
+      "number": "Device numeric settings", "input_number": "Helper numbers", "select": "Device programs and options",
+      "input_select": "Helper options", "text": "Device text settings", "input_text": "Helper text", "automation": "Automations", "event": "Events",
+      "person": "People locations", "device_tracker": "Device locations", "zone": "Map zones"
+    }}
+  }
+}

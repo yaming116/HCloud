@@ -1,0 +1,38 @@
+{
+  "climate": [
+    ["current_temperature", "当前温度", "@temperature_unit"],
+    ["temperature", "设定温度", "@temperature_unit", 1, "target_temperature"],
+    ["target_temp_low", "设定温度下限", "@temperature_unit", 1, "target_temperature_range"],
+    ["target_temp_high", "设定温度上限", "@temperature_unit", 1, "target_temperature_range"],
+    ["current_humidity", "当前湿度", "%"],
+    ["humidity", "设定湿度", "%", 1, true]
+  ],
+  "water_heater": [
+    ["current_temperature", "当前水温", "@temperature_unit"],
+    ["temperature", "设定水温", "@temperature_unit", 1, "target_temperature"]
+  ],
+  "humidifier": [
+    ["current_humidity", "当前湿度", "%"],
+    ["humidity", "设定湿度", "%", 1, true]
+  ],
+  "light": [
+    ["brightness", "亮度", "%", 0.39215686274509803, "brightness_pct"],
+    ["color_temp_kelvin", "色温", "K", 1, "color_temp_kelvin"]
+  ],
+  "fan": [["percentage", "风速", "%", 1, "percentage"]],
+  "cover": [
+    ["current_position", "开合度", "%", 1, "position"],
+    ["current_tilt_position", "叶片角度", "%", 1, "tilt_position"]
+  ],
+  "valve": [["current_position", "开合度", "%", 1, "position"]],
+  "media_player": [["volume_level", "音量", "%", 100, "volume_level"]],
+  "vacuum": [["battery_level", "电量", "%"]],
+  "lawn_mower": [["battery_level", "电量", "%"]],
+  "lock": [["battery_level", "电量", "%"]],
+  "weather": [
+    ["temperature", "室外温度", "@temperature_unit"],
+    ["humidity", "室外湿度", "%"],
+    ["pressure", "气压", "@pressure_unit"],
+    ["wind_speed", "风速", "@wind_speed_unit"]
+  ]
+}

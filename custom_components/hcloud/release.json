@@ -1,0 +1,53 @@
+{
+  "format": 2,
+  "kind": "portable-python",
+  "version": "0.3.3",
+  "python_syntax_floor": "3.11",
+  "minimum_home_assistant": "2024.4.4",
+  "transformer": {
+    "name": "python-minifier",
+    "version": "3.4.0"
+  },
+  "protection": "source-minification/local-renaming; not encryption or reverse-engineering prevention",
+  "validation": {
+    "status": "passed",
+    "environment": {
+      "python": "3.14.3",
+      "system": "Darwin",
+      "machine": "arm64",
+      "libc": [
+        "",
+        ""
+      ],
+      "homeassistant": "2026.12.0"
+    }
+  },
+  "files": {
+    "README.md": "452646dcb2abed7a114615e56b3196b97efb3fc8a715d9659d64687491260131",
+    "THIRD_PARTY_NOTICES.md": "ddf67c61df8cf9e2b986a10f45b10d48516755afb177f9a2060dbdd038c3d2bd",
+    "__init__.py": "4aebf67b0c25c845a7acfc1b8787851793f7429a7d0610173d8f43a7d05bffd7",
+    "brand/icon.png": "c8e46d187a7dc71ee07fc11d9b90a2a569854394c2d551f7cfb6934bf91971b6",
+    "brand/icon@2x.png": "16be250f3cdda4f41c35323fa04c5c4c01136fbde42ab0f8319e04bfa729e1fe",
+    "bridge.py": "270d522a7556a1faa74992e22a3000cbe50a11a54b857ed8f3a3237724f58a8a",
+    "capabilities.py": "387c830048821ae1c6ade54059b761c6fc548d56492e04da9a1b91bcd7f6f452",
+    "config_flow.py": "c679b2539af5b6d3426749a1da8c3415a8abc0975e59bf25d4a86a11f0dd87e1",
+    "crypto.py": "79a865316b9c01f4beefbec09870b14b25bf6e694071eda274fc0ccb4e28bf4c",
+    "frontend/brand.png": "c8e46d187a7dc71ee07fc11d9b90a2a569854394c2d551f7cfb6934bf91971b6",
+    "frontend/panel.js": "1b66f37fb7e71486d2b8c6fdcdf9eaaae8aee81c79e650a20cbf72e19a58a8d9",
+    "history.py": "1fd670a5898a97fe9afc4649857ff618f5c580e8c021afa5516afacf3e9a5af7",
+    "history_metrics.json": "1530f696f8e6dc0497fd8b9cdda77ed40df20cf43007f48c38728a328b357f5b",
+    "lan.py": "a3e640dea169a1d98192575c14c58fcfd2f8eecdc631e56ca6fd78626bc0d998",
+    "lan_address.py": "ca9ce456a29c0aab66dcbdca22046262465a802b38ee818c42b039e6c2c8d54a",
+    "light_history.py": "4ef913f7b4bea0523a6d9eb1f667847dbaa3878375728c71c7fb7228a1497ae3",
+    "manifest.json": "2ca808a0e31d6bfa5666318c4bce7f97866c003eba2557925bc1e315a6cdbe49",
+    "pairing.py": "b16adc030b02154d0fe363e18f5aa08dcc0d7fc7f940a41f02da1ad726a1ed87",
+    "panel.py": "e3b06cec13dc1286e2c1a84eeff148bfef0648aa9adfd9a650df6d1e4587d9d1",
+    "remote_rules.py": "11411b0b5f606cc92aacee49e00b5807666ec261403d058e827dac0378b41cb8",
+    "runtime.py": "062ecac487422ef485a6672b8bf8e262398d18b5de6b648f938688b281462aa3",
+    "settings.py": "bdb024467c06f7b71f7223d3fc6306ccee2c9750bab70c13c0a51c5499682eea",
+    "strings.json": "f80ce6373f777a4e725039ece700aeeba0bd12c049d7bc66ecb8748380afc120",
+    "translations/en.json": "f80ce6373f777a4e725039ece700aeeba0bd12c049d7bc66ecb8748380afc120",
+    "translations/zh-Hans.json": "e9ed145b9586a44142e3fde8095046af6848572f307493680ff84e129835a02c",
+    "transport.py": "bc9655214993d98ae7c6817c84099f9ee140d6d8c7fda8958bd41af4950702f3"
+  }
+}
