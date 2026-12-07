@@ -55,4 +55,17 @@ jobs:
             "$folder/hcloud-$version-portable.zip.sha256" \
             --verify-tag \
             --title "HCloud $version" \
-            --generate-notes
+            --notes-from-tag
+          downloaded="$RUNNER_TEMP/hcloud-downloaded"
+          gh release download "$RELEASE_TAG" \
+            --pattern "hcloud-$version-portable.zip*" \
+            --dir "$downloaded"
+          cmp "$folder/hcloud-$version-portable.zip" "$downloaded/hcloud-$version-portable.zip"
+          cmp "$folder/hcloud-$version-portable.zip.sha256" "$downloaded/hcloud-$version-portable.zip.sha256"
+          (cd "$downloaded" && sha256sum --check "hcloud-$version-portable.zip.sha256")
+          # One-time cleanup requested for v0.3.9; keep Git tags and future releases.
+          if [[ "$RELEASE_TAG" == "v0.3.9" ]]; then
+            for old_tag in v0.3.3 v0.3.8; do
+              gh release delete "$old_tag" --yes
+            done
+          fi

@@ -168,6 +168,15 @@
       "invalid_commands": "最多添加 100 个非空指令，每项不超过 128 个字符。"
     }
   },
+  "entity": {"sensor": {
+    "cloud_viewers": {"name": "云端查看租约数"},
+    "lan_viewers": {"name": "局域网客户端数"},
+    "cloud_stream": {"name": "云端状态推送", "state": {
+      "legacy_compatible": "兼容旧客户端",
+      "realtime": "实时推送", "idle_paused": "无人查看，已暂停"
+    }},
+    "client_capabilities": {"name": "客户端功能能力"}
+  }},
   "selector": {
     "channel": {"options": {"emqx": "通道 1（EMQX）", "mosquitto": "通道 2（Mosquitto）", "hcloud": "HCloud 云端"}},
     "exposure_mode": {"options": {"whitelist": "手动白名单（推荐）", "automatic": "按类型与房间自动开放"}},

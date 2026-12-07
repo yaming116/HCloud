@@ -16,7 +16,7 @@ PREFIX = "custom_components/hcloud/"
 MODULES = (
     "__init__", "config_flow", "bridge", "capabilities", "crypto", "pairing",
     "panel", "runtime", "settings", "transport", "history", "light_history",
-    "lan", "lan_address", "remote_rules",
+    "lan", "lan_address", "remote_rules", "presence", "sensor",
 )
 ASSETS = (
     "manifest.json", "strings.json", "translations/en.json", "translations/zh-Hans.json",

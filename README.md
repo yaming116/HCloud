@@ -11,21 +11,21 @@
 ## 下载
 
 - [下载最新发布版](https://github.com/yaming116/HCloud/releases/latest)
-- [查看版本说明与历史版本](https://github.com/yaming116/HCloud/releases)
+- [查看版本说明](https://github.com/yaming116/HCloud/releases/latest)
 
 在对应版本的 **Assets** 中下载 `hcloud-<版本>-portable.zip` 和同名 `.sha256` 校验文件。不要把 GitHub 自动生成的 **Source code (zip)** 当作安装包。
 
 下载 ZIP 和 `.sha256` 到同一目录后，可在 macOS / Linux 校验（将文件名中的版本号替换为实际下载版本）：
 
 ```sh
-shasum -a 256 -c hcloud-0.3.8-portable.zip.sha256
+shasum -a 256 -c hcloud-0.3.9-portable.zip.sha256
 ```
 
 Windows PowerShell：
 
 ```powershell
-Get-FileHash .\hcloud-0.3.8-portable.zip -Algorithm SHA256
-Get-Content .\hcloud-0.3.8-portable.zip.sha256
+Get-FileHash .\hcloud-0.3.9-portable.zip -Algorithm SHA256
+Get-Content .\hcloud-0.3.9-portable.zip.sha256
 ```
 
 比较输出的 SHA-256，忽略字母大小写。请从本仓库的 Releases 页面获取安装包及校验文件。

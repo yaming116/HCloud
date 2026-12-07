@@ -168,6 +168,15 @@
       "invalid_commands": "Add at most 100 non-empty command names, each at most 128 characters."
     }
   },
+  "entity": {"sensor": {
+    "cloud_viewers": {"name": "Cloud viewing leases"},
+    "lan_viewers": {"name": "LAN clients"},
+    "cloud_stream": {"name": "Cloud state publishing", "state": {
+      "legacy_compatible": "Legacy compatibility",
+      "realtime": "Real-time publishing", "idle_paused": "Paused without viewers"
+    }},
+    "client_capabilities": {"name": "Client capabilities"}
+  }},
   "selector": {
     "channel": {"options": {"emqx": "Channel 1 (EMQX)", "mosquitto": "Channel 2 (Mosquitto)", "hcloud": "HCloud Cloud"}},
     "exposure_mode": {"options": {"whitelist": "Manual whitelist (recommended)", "automatic": "Automatically include matching types and areas"}},

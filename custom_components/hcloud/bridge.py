@@ -20,8 +20,10 @@ CLIENT_ROUTE=re.compile('^([a-zA-Z0-9_-]{1,64})\\.([a-f0-9]{32})$')
 REQUEST_ID=re.compile('^[a-zA-Z0-9_-]{8,96}$')
 ACTIVITY_CURSOR=re.compile('([A-Za-z0-9_-]{1,480})\\.([a-f0-9]{64})')
 ACTIVITY_WINDOW_MAX_AGE=3600000
+READ_QUERIES='device_logs','device_activity','location_history','weather_forecast','history'
 LOCATION_HISTORY_WINDOW=7*86400000
 CURRENT_REQUEST=ContextVar('hcloud_request',default=None)
+CURRENT_TRANSPORT=ContextVar('hcloud_transport',default='mqtt')
 _LOGGER=logging.getLogger(__name__)
 def _log_operation(control,action,data):
 	A=control['kind'];B={'action':action,'label':'更新内容'if A=='text'else control['label']}
@@ -39,16 +41,22 @@ def _log_operation(control,action,data):
 		if E:C['unit']=str(E)[:32]
 	B['detail']=C;return B
 class Bridge:
-	def __init__(self,instance_id,clients,entities,call_service,publish,*,clock=None,codec=None,history=None,activity=None,forecast=None,local_publish=None,location_history=None):
+	def __init__(self,instance_id,clients,entities,call_service,publish,*,clock=None,codec=None,history=None,activity=None,forecast=None,local_publish=None,location_history=None,presence=None):
 		if not IDENTIFIER.fullmatch(instance_id):raise ValueError('invalid_instance_id')
 		if not clients or any(not IDENTIFIER.fullmatch(client)for client in clients):raise ValueError('invalid_clients')
-		self.base=f"hcloud/v1/{instance_id}";self.clients=set(clients);self.entities=entities;self.call_service=call_service;self.publish=publish;self.local_publish=local_publish;self.clock=clock or(lambda:int(time.time()*1000));self.session=uuid.uuid4().hex;self.revision=0;self.cache=OrderedDict();self.lock=asyncio.Lock();self.last_request={};self.last_consumed={};self.device_locks={};self.inflight={};self.handlers=set();self.closed=False;self.codec=codec;self.published_entities=None;self.force_full=False;self.history=history;self.activity=activity;self.forecast=forecast;self.location_history=location_history;self.forecast_busy=set();self.execution_logs=[];self.logs_since=self.clock();self.history_busy=False;self.activity_cursor_key=uuid.uuid4().bytes;self.integration_version=''
+		self.base=f"hcloud/v1/{instance_id}";self.clients=set(clients);self.entities=entities;self.call_service=call_service;self.publish=publish;self.local_publish=local_publish;self.clock=clock or(lambda:int(time.time()*1000));self.session=uuid.uuid4().hex;self.revision=0;self.cache=OrderedDict();self.lock=asyncio.Lock();self.last_request={};self.last_consumed={};self.last_prune=self.clock();self.device_locks={};self.inflight={};self.handlers=set();self.closed=False;self.codec=codec;self.published_entities=None;self.force_full=False;self.history=history;self.activity=activity;self.forecast=forecast;self.location_history=location_history;self.forecast_busy=set();self.execution_logs=[];self.logs_since=self.clock();self.history_busy=False;self.activity_cursor_key=uuid.uuid4().bytes;self.integration_version='';self.presence=presence
 	async def snapshot(self):
 		async with self.lock:await self._broadcast_locked();return self._snapshot()
 	def _snapshot(self):return{'version':1,'session':self.session,'revision':self.revision,'generated_at':self.clock(),'updates':True,'entities':copy.deepcopy(self.published_entities)}
-	async def _sync(self,request,received,decoded):
-		D=time.monotonic()
-		async with self.lock:E=time.monotonic();F,G=await self._broadcast_locked();A=request.get('known_revision');B=request.get('session')==self.session and type(A)is int and A==self.revision;H=time.monotonic();payload={'unchanged':True,'revision':self.revision}if B else{'snapshot':self._snapshot()};C=time.monotonic();timing={'decode_ms':round((decoded-received)*1000,2),'publish_lock_ms':round((E-D)*1000,2),'collect_ms':F,'broadcast_ms':G,'snapshot_ms':round((C-H)*1000,2),'total_ms':round((C-received)*1000,2)};_LOGGER.debug('HCloud timing sync request_id=%s unchanged=%s timing=%s',request['request_id'],B,timing);return self._result(request['request_id'],'ok',availability=self.availability(),timing=timing,**payload)
+	async def _sync(self,request,received,decoded,client):
+		F=time.monotonic()
+		async with self.lock:
+			G=time.monotonic();B=self.presence.register(client,CURRENT_TRANSPORT.get(),request)if self.presence else None;H,I=await self._broadcast_locked();C=request.get('known_revision');D=request.get('session')==self.session and type(C)is int and C==self.revision;J=time.monotonic();payload={'unchanged':True,'revision':self.revision}if D else{'snapshot':self._snapshot()};E=time.monotonic();timing={'decode_ms':round((decoded-received)*1000,2),'publish_lock_ms':round((G-F)*1000,2),'collect_ms':H,'broadcast_ms':I,'snapshot_ms':round((E-J)*1000,2),'total_ms':round((E-received)*1000,2)};_LOGGER.debug('HCloud timing sync request_id=%s unchanged=%s timing=%s',request['request_id'],D,timing);A={}
+			if self.presence:
+				from.presence import SERVER_CAPABILITIES as K;A['server_capabilities']=dict(K)
+				if'client_info'in request:A['negotiated_capabilities']=self.presence.records[client,CURRENT_TRANSPORT.get()]['negotiated'].copy()
+				if B:A['viewing']=B
+			return self._result(request['request_id'],'ok',availability=self.availability(),timing=timing,**A,**payload)
 	async def broadcast(self,*,full=False,timing=None,request_ids=()):
 		A=time.monotonic()
 		async with self.lock:await self._broadcast_locked(full=full,timing={**(timing or{}),'publish_lock_ms':round((time.monotonic()-A)*1000,2)},request_ids=request_ids)
@@ -65,47 +73,64 @@ class Bridge:
 	def availability(self,online=True):return{'version':1,'session':self.session,'online':online,'generated_at':self.clock(),'expires_in':90000,'revision':self.revision,'integration_version':self.integration_version}
 	async def heartbeat(self,online=True,**metadata):await self._publish('availability',{**self.availability(online),**metadata},True)
 	def encode_mqtt(self,suffix,payload):
-		if not self.codec:return json.dumps(payload,ensure_ascii=False,allow_nan=False)
+		if not self.codec:
+			raw=json.dumps(payload,ensure_ascii=False,allow_nan=False,separators=(',',':'))
+			if len(raw.encode())>2*1024*1024:raise ValueError('message_too_large')
+			return raw
 		snapshot=payload if suffix in('snapshot','updates')else payload.get('snapshot')if suffix.startswith('result/')else None;entities=snapshot.get('entities')if snapshot else None;A=bool(entities)and not any(any(control.get('secret')for control in entity.get('controls',()))for entity in entities);B=snapshot is None and suffix.startswith('result/')and'trajectory'in payload;return self.codec.seal(f"{self.base}/{suffix}",payload,compress=A or B)
 	async def _publish(self,suffix,payload,retain=False):
-		B=time.monotonic();topic=f"{self.base}/{suffix}";raw=self.encode_mqtt(suffix,payload);A=time.monotonic()
+		B=time.monotonic();topic=f"{self.base}/{suffix}"
 		if self.local_publish:self.local_publish(suffix,payload)
-		await self.publish(topic,raw,1,retain);_LOGGER.debug('HCloud timing publish topic=%s request_id=%s revision=%s bytes=%s encode_ms=%.2f dispatch_ms=%.2f',suffix,payload.get('request_id',''),payload.get('revision',''),len(raw.encode())if isinstance(raw,str)else len(raw),(A-B)*1000,(time.monotonic()-A)*1000)
+		if self.presence and not self.closed and suffix in('snapshot','updates')and not self.presence.cloud_streaming:return
+		raw=self.encode_mqtt(suffix,payload);A=time.monotonic();C=0 if suffix=='availability'and payload.get('online')is True else 1;await self.publish(topic,raw,C,retain);_LOGGER.debug('HCloud timing publish topic=%s request_id=%s revision=%s bytes=%s encode_ms=%.2f dispatch_ms=%.2f',suffix,payload.get('request_id',''),payload.get('revision',''),len(raw.encode())if isinstance(raw,str)else len(raw),(A-B)*1000,(time.monotonic()-A)*1000)
 	async def handle(self,topic,raw,*,retain=False,open_frame=None,reply=None):
 		received=time.monotonic()
 		if self.closed:return
-		D=f"{self.base}/command/";client=topic[len(D):]if topic.startswith(D)else'';E=CLIENT_ROUTE.fullmatch(client)if self.codec else None;G=client in self.clients or E and E[1]in self.clients
-		if not G or retain or not isinstance(raw,(str,bytes))or len(raw)>(32768 if self.codec else 16384):return
+		D=f"{self.base}/command/";client=topic[len(D):]if topic.startswith(D)else'';E=CLIENT_ROUTE.fullmatch(client)if self.codec else None;I=client in self.clients or E and E[1]in self.clients
+		if not I or retain or not isinstance(raw,(str,bytes))or len(raw)>(32768 if self.codec else 16384):return
 		try:
 			request=open_frame(topic,raw)if open_frame else self.codec.open(topic,raw)if self.codec else json.loads(raw)
 			if not isinstance(request,dict):return
-			if len(json.dumps(request).encode())>16384:return
+			if isinstance(raw,str)and len(raw.encode())>(32768 if self.codec else 16384):return
+			F=json.dumps(request,ensure_ascii=False,allow_nan=False,sort_keys=True,separators=(',',':')).encode()
+			if len(F)>16384:return
 			request_id=request.get('request_id')
 			if not isinstance(request_id,str)or not REQUEST_ID.fullmatch(request_id):return
-		except(ValueError,UnicodeError):return
-		fingerprint=hashlib.sha256(json.dumps(request,sort_keys=True).encode()).hexdigest();decoded=time.monotonic();F=asyncio.current_task();self.handlers.add(F)
+		except(ValueError,UnicodeError,RecursionError):return
+		fingerprint=hashlib.sha256(F).hexdigest();decoded=time.monotonic();G=asyncio.current_task();self.handlers.add(G);J=CURRENT_TRANSPORT.set('lan'if reply is not None else'mqtt')
 		try:
 			now=self.clock()
+			if now-self.last_prune>=60000:self.last_prune=now;self.last_request={B:A for(B,A)in self.last_request.items()if now-A<100};self.last_consumed={B:A for(B,A)in self.last_consumed.items()if now-A[2]<60000}
 			while self.cache and next(iter(self.cache.values()))[0]<now-60000:self.cache.popitem(last=False)
-			key=client,request_id;C=self.cache.get(key)
-			if C:A=C[2]if C[1]==fingerprint else self._result(request_id,'error','request_id_conflict')
+			key=(client,request_id,CURRENT_TRANSPORT.get())if request.get('op')in('sync','view_renew','view_leave')else(client,request_id);B=self.cache.get(key)
+			if B and B[1]!=fingerprint:A=self._result(request_id,'error','request_id_conflict')
+			elif B and B[2]is not None:
+				A=B[2]
+				if request.get('op')=='sync'and A['status']=='ok':
+					H=A.get('snapshot',A)
+					if now>=request['expires_at']:A=self._result(request_id,'error','expired_or_invalid_command')
+					elif H['revision']!=self.revision or self.entities()!=self.published_entities:A=self._result(request_id,'error','read_result_changed')
+					elif'snapshot'in A:A={**A,'snapshot':{**H,'entities':self.published_entities}}
 			else:
-				B=self.inflight.get(key)
-				if B and B[0]!=fingerprint:A=self._result(request_id,'error','request_id_conflict')
+				C=self.inflight.get(key)
+				if C and C[0]!=fingerprint:A=self._result(request_id,'error','request_id_conflict')
 				else:
-					if not B:H=asyncio.create_task(self._execute_and_cache(request,client,key,fingerprint,received,decoded));B=self.inflight[key]=fingerprint,H
-					A=await asyncio.shield(B[1])
+					if not C:K=asyncio.create_task(self._execute_and_cache(request,client,key,fingerprint,received,decoded));C=self.inflight[key]=fingerprint,K
+					A=await asyncio.shield(C[1])
 			if A is not None and not self.closed:
 				if reply is not None:reply(f"result/{client}",A)
 				else:await self._publish(f"result/{client}",A)
 				_LOGGER.debug('HCloud timing receipt transport=%s request_id=%s','lan'if reply is not None else'mqtt',request_id)
-		finally:self.handlers.discard(F)
+		finally:CURRENT_TRANSPORT.reset(J);self.handlers.discard(G)
 	async def _execute_and_cache(self,request,client,key,fingerprint,received,decoded):
 		try:
 			entity=next((A for A in self.entities()if A['entity_id']==request.get('entity_id')),None)if request.get('op')=='control'else None;operation={};A=await self._execute(request,client,self.clock(),received,decoded,operation)
 			if A is not None:
 				if entity and request.get('session')==self.session:self.execution_logs.append({'id':uuid.uuid4().hex,'at':A['generated_at'],'entity_id':entity['entity_id'],'action':'','label':'设备操作',**operation,'status':A['status'],'error':A.get('error','')});del self.execution_logs[:-500]
-				self.cache[key]=self.clock(),fingerprint,A
+				B=A
+				if'snapshot'in A:B={**A,'snapshot':{A:B for(A,B)in A['snapshot'].items()if A!='entities'}}
+				elif request.get('op')in READ_QUERIES:B=None
+				self.cache[key]=self.clock(),fingerprint,B;self.cache.move_to_end(key)
 				while len(self.cache)>1024:self.cache.popitem(last=False)
 			return A
 		finally:self.inflight.pop(key,None)
@@ -134,11 +159,12 @@ class Bridge:
 		request_id=request['request_id'];D=received
 		try:
 			if self.closed:return None
-			if request.get('version')!=1:raise ValueError('unsupported_version')
+			if type(request.get('version'))is not int or request['version']!=1:raise ValueError('unsupported_version')
 			self._validate_time(request,now);C=request.get('sequence',0)
 			if'sequence'in request and(type(C)is not int or not 0<C<=9007199254740991):raise ValueError('invalid_sequence')
-			if request.get('op')=='sync':self._rate_limit((client,'sync'),now);return await self._sync(request,received,decoded)
+			if request.get('op')=='sync':self._rate_limit((client,'sync'),now);return await self._sync(request,received,decoded,client)
 			if request.get('session')!=self.session:raise ValueError('session_changed')
+			if request.get('op')in('view_renew','view_leave')and self.presence:H=self.presence.update(client,CURRENT_TRANSPORT.get(),request,leave=request['op']=='view_leave');return self._result(request_id,'ok',viewing=H,revision=self.revision,needs_sync=request.get('known_revision')!=self.revision)
 			if request.get('op')=='weather_forecast':return await self._forecast(request,client,now)
 			if request.get('op')=='location_history':return self._location_history(request,client,now)
 			if request.get('op')in('device_logs','history','device_activity'):return await self._query(request,client,now)
@@ -154,15 +180,15 @@ class Bridge:
 				if not isinstance(action,str):raise ValueError('action_not_allowed')
 				data=request.get('data',{});control=validated_control(entity,action,data,confirmed=request.get('confirmed')is True);operation.update(_log_operation(control,action,data));key=client,device;E=request['issued_at'],C;B=self.last_consumed.get(key)
 				if B and E<=B[:2]:return self._result(request_id,'error','stale_command',last_issued_at=B[0],last_sequence=B[1],last_consumed_at=B[2])
-				self._rate_limit(key,now);self.last_consumed[key]=*E,now;F=time.monotonic();error=None;H=CURRENT_REQUEST.set(request_id)
+				self._rate_limit(key,now);self.last_consumed[key]=*E,now;F=time.monotonic();error=None;I=CURRENT_REQUEST.set(request_id)
 				try:await asyncio.wait_for(self.call_service(entity['domain'],action,A,data),timeout=10)
 				except TimeoutError:error='service_timeout'
 				except Exception:error='service_failed'
-				finally:CURRENT_REQUEST.reset(H)
+				finally:CURRENT_REQUEST.reset(I)
 				G=time.monotonic();extra={'entity_id':A,'consumed_at':now,'timing':{'decode_ms':round((decoded-received)*1000,2),'queue_ms':round((F-D)*1000,2),'service_ms':round((G-F)*1000,2),'total_ms':round((G-D)*1000,2)}};_LOGGER.debug('HCloud timing control request_id=%s entity_id=%s timing=%s',request_id,A,extra['timing'])
 				if error:return self._result(request_id,'error',error,**extra)
 				return self._result(request_id,'ok',message='service_completed',**extra)
-		except ValueError as I:return self._result(request_id,'error',str(I))
+		except ValueError as J:return self._result(request_id,'error',str(J))
 		except TimeoutError:return self._result(request_id,'error','service_timeout')
 		except Exception:return self._result(request_id,'error','service_failed')
 	async def _forecast(self,request,client,now):
